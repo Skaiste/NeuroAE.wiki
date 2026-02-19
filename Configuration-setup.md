@@ -4,23 +4,39 @@ The configuration files are `.yaml` files
 
 Default location `config/data.yaml`
 
+### Data section
+
 | Key | Type | Default if missing | Notes |
 |---|---|---|---|
 | `batch_size` | int | `16` | Batch size for train/val/test DataLoaders. |
-| `transpose` | bool | `false` | Transposes each subject timeseries before further processing. |
-| `flatten` | bool | `false` | Flattens each sample from `(P, T)` to 1D. |
-| `normalize` | bool | `false` | Applies `StandardScaler` fitted on train split, then used on val/test. |
-| `pad_features` | bool | `false` | Pads last feature dimension to a multiple of 4. |
-| `truncate_features` | bool | `false` | Truncates last feature dimension to a multiple of 4. |
 | `train_split` | float | `0.7` | Train ratio for random split. |
 | `val_split` | float | `0.15` | Validation ratio for random split. Test is remainder. |
+| `datasplit_mode` | str | `none` | Manages the dataset splitting configuration. One of: `none`, `create`, `load` |
+| `datasplit_file` | str | `none` | Path to dataset splitting configuration. Must be set when `datasplit_mode is either `create` or `load`. |
 | `random_seed` | int | `42` | Seed used for random split permutation. |
 | `groups` | list[str] | `["HC", "MCI", "AD"]` | Clinical groups used. |
+| `normalize` | bool | `false` | Applies `StandardScaler` fitted on train split, then used on val/test. |
+| `transpose` | bool | `false` | Transposes each subject timeseries before further processing. |
+| `flatten` | bool | `false` | Flattens each sample from `(P, T)` to 1D. |
+| `pad_features` | bool | `false` | Pads last feature dimension to a multiple of 4. |
+| `truncate_features` | bool | `false` | Truncates last feature dimension to a multiple of 4. |
 | `timepoints_as_samples` | bool | `false` | Treats each timepoint as one sample (reshapes dataset from `(B, P, T)` to `(B x T, P)`). |
 
 Constraints from dataset code:
 - `pad_features` and `truncate_features` cannot both be `true`.
 - `timepoints_as_samples` and `flatten` cannot both be `true`.
+
+Notes on dataset splitting: the `datasplit_mode` states how to configure splitting, when `none` or `create` is set, the data is split using the `train_split`, `val_split` and `random_seed` parameters. Also, if `create` is set the splitting configuration is saved in the `datasplit_file`. And when the `datasplit_mode` is set as `load` it ignores the splitting parameters and loads the dataset splitting configuration from the file specified in `datasplit_file`.
+
+#### Model support
+When it comes to data processing parameters, such as `normalise`, `transpose`, `flatten`, `pad_features`, `truncate_features` and `timepoints_as_samples`, not all architectures support these parameters. All models support the normalisation.
+
+##### `BasicVAE`, `Pinaya2018` and `Perl2023`
+One of the parameters `flatten` or `timepoints_as_samples` must be selected, since the sample is expected to be 1D. `transpose`, `pad_features`, `truncate_features` are optional.
+
+##### `AutoencoderKL`
+Cannot use parameters `flatten` or `timepoints_as_samples`, since the sample is expected to be 2D. `transpose`, `pad_features`, `truncate_features` are optional, however, the last two might need to be selected if the number of timepoints is not divisible by 4.
+
 
 ### `filter` section (optional)
 
@@ -58,7 +74,7 @@ Notes:
 
 ### Model-specific keys
 
-#### `name: BasicVAE`
+#### `BasicVAE`
 
 | Key | Type | Default if missing |
 |---|---|---|
@@ -67,7 +83,7 @@ Notes:
 
 Input dimension is inferred from prepared data and passed automatically.
 
-#### `name: AutoencoderKL`
+#### `AutoencoderKL`
 
 | Key | Type | Default if missing |
 |---|---|---|
@@ -80,7 +96,7 @@ Input dimension is inferred from prepared data and passed automatically.
 
 `spatial_dims=1`, `in_channels=input_dim[0]`, `out_channels=input_dim[0]` are set in code.
 
-#### `name: Pinaya2018`
+#### `Pinaya2018`
 
 | Key | Type | Default if missing |
 |---|---|---|
@@ -92,7 +108,7 @@ Input dimension is inferred from prepared data and passed automatically.
 
 `final_activation` accepted values: `null`, `"sigmoid"`, `"tanh"`.
 
-#### `name: Perl2023`
+#### `Perl2023`
 
 | Key | Type | Default if missing |
 |---|---|---|
@@ -126,16 +142,16 @@ training:
 
 ### `loss_params` by model
 
-#### For `BasicVAE`
+#### `BasicVAE`
 - `loss_per_feature` (bool, default `true`)
 - `kld_weight` (float, default `1.0`)
 
-#### For `AutoencoderKL`
+#### `AutoencoderKL`
 - `loss_per_feature` (bool, default `true`)
 - `kld_weight` (float, default `1.0`)
 
-#### For `Pinaya2018` no loss function parameters
+#### `Pinaya2018` has no loss function parameters
 
-#### For `Perl2023`
+#### `Perl2023`
 - `beta` (float, default `1.0`)
 - `recon_distribution` (str, default `"gaussian"`, values: `"gaussian"` or `"bernoulli"`)
