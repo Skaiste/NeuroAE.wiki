@@ -155,4 +155,3 @@ training:
 
 #### `Perl2023`
 - `beta` (float, default `1.0`)
-- `recon_distribution` (str, default `"gaussian"`, values: `"gaussian"` or `"bernoulli"`)
