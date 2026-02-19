@@ -120,7 +120,8 @@ Input dimension is inferred from prepared data and passed automatically.
 
 `recon_distribution` accepted values: `"gaussian"` or `"bernoulli"`.
 
-## File: `config/training.yml`
+## Training
+Default location `config/training.yaml`.
 
 ### Common `training` keys (all models)
 
