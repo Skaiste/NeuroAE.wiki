@@ -24,8 +24,6 @@ General rules:
 
 ## 1. Simple hyperparameter search
 
-Example reference: `archive/exp_run7.0/experiments.yml`
-
 Use this pattern when the dataset and evaluation setup stay fixed and the goal is to search model and training hyperparameters.
 
 Main configuration attributes:
@@ -80,8 +78,6 @@ VAE:
 ```
 
 ## 2. Parcellation comparison
-
-Example reference: `archive/exp_run7.2/experiments.yml`
 
 Use this pattern when the main question is whether model performance changes across different brain parcellation granularities.
 
@@ -142,8 +138,6 @@ Typical use:
 
 ## 3. Per-group evaluation
 
-Example reference: `archive/exp_run7.3/experiments.yml`
-
 Use this pattern when the model is still trained on the combined dataset, but evaluation should report separate metrics for each clinical group.
 
 Main configuration attributes:
@@ -187,8 +181,6 @@ Typical use:
 - Check whether a model that looks good in aggregate is weak on one clinical subgroup.
 
 ## 4. Shared encoder with group-specific decoders
-
-Example reference: `archive/exp_run7.4/experiments.yml`
 
 This is the most structured pipeline. It is used to train one general model first, then fine-tune separate group-specific decoders while keeping the encoder fixed.
 
@@ -265,18 +257,6 @@ Step 6. Evaluate each fine-tuned model
 - Each child model is evaluated with per-group reporting.
 - The pipeline records which child experiment belongs to which group.
 
-### Why use this pipeline
-
-This setup is useful when the hypothesis is:
-
-- the latent representation should capture information shared across all clinical groups
-- the reconstruction mapping may need to specialize by group
-
-In practice, it separates two roles:
-
-- shared encoder: learns a common representation
-- group-specific decoder: adapts reconstruction to `HC`, `MCI`, or `AD`
-
 ### Key configuration choices
 
 `training.pipeline`
@@ -299,31 +279,3 @@ In practice, it separates two roles:
 
 - should usually stay fixed within one experiment family
 - this pipeline is more expensive than a simple search, so it is common to compare a few selected models rather than many architecture variants at once
-
-### Recommended usage pattern
-
-A practical way to use this pipeline is:
-
-1. Run a standard hyperparameter search first.
-2. Select one or a few strong model configurations.
-3. Re-run them with `pipeline: group_transfer_matrix`.
-4. Compare the general model against the group-specific decoder variants.
-
-### When not to use it
-
-Avoid this pipeline when:
-
-- you only need per-group metrics
-  - use `evaluation_scope: per_group` instead
-- you are still broadly tuning architecture hyperparameters
-  - use a standard search first
-- the model does not implement encoder freezing and decoder reset
-
-## Choosing the right pipeline
-
-Use:
-
-- simple hyperparameter search when the main question is model selection
-- parcellation comparison when the main question is input representation
-- per-group evaluation when the main question is fairness or robustness across clinical groups
-- shared encoder with group-specific decoders when the main question is whether common latent structure plus group-specific reconstruction improves results
